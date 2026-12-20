@@ -768,6 +768,10 @@ msgstr "Un enlace a un archivo."
 msgid "A mount you start here stops when Rclone UI quits. To mount every time it starts, use an automount."
 msgstr "Un montaje que inicias aquí se detiene al salir de Rclone UI. Para montar cada vez que se abre, usa un montaje automático."
 
+#: src/components/navigator/renames.ts
+msgid "A name cannot contain / or \\"
+msgstr "Un nombre no puede contener / ni \\"
+
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 msgid "A name for this channel, and the webhook URL from the channel's settings."
 msgstr "Un nombre para este canal y la URL del webhook, que está en la configuración del canal."

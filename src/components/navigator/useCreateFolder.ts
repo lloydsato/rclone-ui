@@ -1,8 +1,9 @@
 import { t } from '@lingui/core/macro'
 import { useCallback } from 'react'
 import { reportError } from '../../../lib/errors'
-import { prompt } from '../../../lib/shell'
+import { message, prompt } from '../../../lib/shell'
 import { makeFolder } from './fsActions'
+import { nameProblem } from './renames'
 import type { RemoteString } from './types'
 import { newFolderPath, panelFolder } from './utils'
 
@@ -23,6 +24,11 @@ export default function useCreateFolder(remote: RemoteString, cwd: string) {
         })
         const normalizedFolderName = folderName?.trim()
         if (!normalizedFolderName) return
+        const problem = nameProblem(normalizedFolderName)
+        if (problem) {
+            await message(problem, { title: t`Error`, kind: 'error' })
+            return
+        }
 
         const target = newFolderPath(remote, cwd, normalizedFolderName)
         if (target === null) return

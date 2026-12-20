@@ -16,7 +16,7 @@ import { toneButton } from '../look/buttons'
 import { SURFACE } from '../look/Panel'
 import FileIcon from './FileIcon'
 import { batchRename, ELSEWHERE, onTransferEnd } from './fsActions'
-import { renamesDone } from './renames'
+import { nameProblem, renamesDone } from './renames'
 import type { Entry, SelectItem } from './types'
 
 type CaseMode = 'none' | 'lower' | 'upper' | 'title'
@@ -130,6 +130,8 @@ function buildPlan(
 
     const errorFor = (row: Omit<PlanRow, 'error'>) => {
         if (!row.newName) return t`Name cannot be empty`
+        const problem = nameProblem(row.newName)
+        if (problem) return problem
         if ((targetCounts.get(row.target) ?? 0) > 1) return t`Duplicate name`
         if (row.newName !== row.oldName && currentPaths.has(row.target)) {
             return t`Would collide with another selected item`

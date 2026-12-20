@@ -768,6 +768,10 @@ msgstr "文件链接。"
 msgid "A mount you start here stops when Rclone UI quits. To mount every time it starts, use an automount."
 msgstr "在这里启动的挂载会在 Rclone UI 退出时停止。要在每次启动时都挂载，请使用自动挂载。"
 
+#: src/components/navigator/renames.ts
+msgid "A name cannot contain / or \\"
+msgstr "名称不能包含 / 或 \\"
+
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 msgid "A name for this channel, and the webhook URL from the channel's settings."
 msgstr "此频道的名称，以及频道设置中的 Webhook URL。"
