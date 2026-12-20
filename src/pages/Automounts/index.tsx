@@ -54,6 +54,9 @@ export default function Automounts() {
         setMounting((prev) => new Set(prev).add(a.id))
         try {
             await mountAutomount(a.id)
+            // The row keeps its Mount now button until the list says that the mount is up. Read
+            // the list before the button works again, or a second press would mount it twice.
+            await query.refetch()
         } catch (error) {
             if (cannotMount(error) && (await explainMountSupport().catch(() => false))) return
             await reportError(error, {

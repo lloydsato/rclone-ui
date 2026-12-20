@@ -366,9 +366,16 @@ export default function HistoryList({
                             description={asked ? tab.noMatch(asked) : tab.none}
                             className="flex-1 min-h-0"
                             actions={
-                                <Button variant="flat" onPress={clear} data-focus-visible="false">
-                                    {asked ? t`Clear search` : t`Show all transfers`}
-                                </Button>
+                                // On All with no search, the button would show the same list.
+                                filtered || asked ? (
+                                    <Button
+                                        variant="flat"
+                                        onPress={clear}
+                                        data-focus-visible="false"
+                                    >
+                                        {asked ? t`Clear search` : t`Show all transfers`}
+                                    </Button>
+                                ) : undefined
                             }
                         />
                     ))}

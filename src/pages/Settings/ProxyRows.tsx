@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { Plus as PlusIcon, Xmark as XmarkIcon } from '@zappicon/react'
 import { startTransition, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { formatErrorMessage } from '../../../lib/errors'
+import { coreError, formatErrorMessage } from '../../../lib/errors'
 import { testProxy, updateSettings, useSettings } from '../../../lib/settings'
 import { ask, message, relaunch } from '../../../lib/shell'
 import { SettingRow } from './SettingsGroup'
@@ -108,6 +108,14 @@ export default function ProxyRows() {
             try {
                 await testProxy(url)
             } catch (error) {
+                // A URL that can't be read isn't saved either, so saving anyway isn't offered.
+                if (coreError(error)?.code === 'invalid') {
+                    await message(formatErrorMessage(error), {
+                        title: t`Proxy not saved`,
+                        kind: 'error',
+                    })
+                    return
+                }
                 const question = t`Rclone UI couldn't connect through this proxy. Save it anyway?`
                 const saveAnyway = await ask(`${question}\n\n${formatErrorMessage(error)}`, {
                     title: t`Proxy test failed`,

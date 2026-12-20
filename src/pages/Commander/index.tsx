@@ -252,12 +252,13 @@ export default function Commander() {
 
     const handleDownload = useCallback(
         async (entry: Entry) => {
-            const savePath = await save({
-                title: entry.isDir ? t`Save Folder` : t`Save File`,
-                defaultPath: entry.name,
-            })
-            if (!savePath) return
             try {
+                // In the try, so that a save dialog that fails says so, as a failed start does.
+                const savePath = await save({
+                    title: entry.isDir ? t`Save Folder` : t`Save File`,
+                    defaultPath: entry.name,
+                })
+                if (!savePath) return
                 const id = await startTransfer(
                     formOf('save', { source: entry.fullPath, destination: savePath }),
                     { origin: 'commander' }
