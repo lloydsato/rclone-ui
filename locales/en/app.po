@@ -132,6 +132,10 @@ msgstr "{checking, plural, one {Checking # file} other {Checking # files}}"
 msgid "{checks, plural, one {# checked} other {# checked}}"
 msgstr "{checks, plural, one {# checked} other {# checked}}"
 
+#: src/pages/History/clear.ts
+msgid "{cleared, plural, one {Cleared # transfer from History} other {Cleared # transfers from History}}"
+msgstr "{cleared, plural, one {Cleared # transfer from History} other {Cleared # transfers from History}}"
+
 #. A column header for a screen reader. {column} is its name, such as Size.
 #: src/components/navigator/FilePanel.tsx
 msgid "{column}, sorted ascending. Activate to sort descending."
@@ -1687,6 +1691,16 @@ msgstr "Claude Desktop, Cursor"
 msgid "Cleanup"
 msgstr "Cleanup"
 
+#. Button: deletes the record of every transfer that has ended.
+#: src/pages/History/clear.ts
+#: src/pages/History/HistoryList.tsx
+msgid "Clear history"
+msgstr "Clear history"
+
+#: src/pages/Settings/LauncherGroup.tsx
+msgid "Clear launcher history"
+msgstr "Clear launcher history"
+
 #: src/pages/Wizard/flow.ts
 msgid "Clear out {somewhere}."
 msgstr "Clear out {somewhere}."
@@ -1696,6 +1710,14 @@ msgstr "Clear out {somewhere}."
 #: src/pages/Remotes/index.tsx
 msgid "Clear search"
 msgstr "Clear search"
+
+#: src/pages/History/clear.ts
+msgid "Clear the history? The record of each transfer that has ended is deleted, and this can't be undone. Your files stay as they are, and so do the running transfers."
+msgstr "Clear the history? The record of each transfer that has ended is deleted, and this can't be undone. Your files stay as they are, and so do the running transfers."
+
+#: src/pages/Settings/LauncherGroup.tsx
+msgid "Clear the launcher history? The launcher forgets what you picked and what you typed to find it."
+msgstr "Clear the launcher history? The launcher forgets what you picked and what you typed to find it."
 
 #: src/components/PathFinder.tsx
 msgid "Clear the paths"
@@ -2094,8 +2116,8 @@ msgid "Couldn't check the remotes"
 msgstr "Couldn't check the remotes"
 
 #: src/pages/Settings/LauncherGroup.tsx
-msgid "Couldn't delete the launcher history: {reason}"
-msgstr "Couldn't delete the launcher history: {reason}"
+msgid "Couldn't clear the launcher history: {reason}"
+msgstr "Couldn't clear the launcher history: {reason}"
 
 #: src/pages/Templates/TemplateDrawer.tsx
 msgid "Couldn't load rclone's options"
@@ -2269,6 +2291,7 @@ msgstr "delete"
 #: src/pages/Automounts/AutomountRow.tsx
 #: src/pages/Automounts/index.tsx
 #: src/pages/Delete.tsx
+#: src/pages/History/clear.ts
 #: src/pages/Notifications/TargetRow.tsx
 #: src/pages/Remotes/RemoteCard.tsx
 #: src/pages/Schedules/ScheduleRow.tsx
@@ -2314,6 +2337,15 @@ msgstr "Delete {remote}"
 msgid "Delete {remote}? The connection settings are removed. The files stored on it stay where they are."
 msgstr "Delete {remote}? The connection settings are removed. The files stored on it stay where they are."
 
+#: src/pages/History/rows.tsx
+#: src/pages/History/TransferDetails.tsx
+msgid "Delete #{seq} from History"
+msgstr "Delete #{seq} from History"
+
+#: src/pages/History/clear.ts
+msgid "Delete #{seq} from History? Its record is deleted, and this can't be undone. Your files stay as they are."
+msgstr "Delete #{seq} from History? Its record is deleted, and this can't be undone. Your files stay as they are."
+
 #: src/pages/Commander/introScenes.tsx
 #: src/pages/Commander/OperationDialog.tsx
 msgid "Delete after transfer"
@@ -2343,9 +2375,11 @@ msgstr "Delete files"
 msgid "Delete folder"
 msgstr "Delete folder"
 
-#: src/pages/Settings/LauncherGroup.tsx
-msgid "Delete history"
-msgstr "Delete history"
+#: src/pages/History/clear.ts
+#: src/pages/History/rows.tsx
+#: src/pages/History/TransferDetails.tsx
+msgid "Delete from History"
+msgstr "Delete from History"
 
 #: src/pages/Wizard/flow.ts
 msgid "Delete in the rclone docs"
@@ -2386,10 +2420,6 @@ msgstr "Delete the files in {sources}."
 #: src/components/operation/summary.ts
 msgid "Delete the files in {what}"
 msgstr "Delete the files in {what}"
-
-#: src/pages/Settings/LauncherGroup.tsx
-msgid "Delete the launcher history? The launcher forgets what you picked and what you typed to find it."
-msgstr "Delete the launcher history? The launcher forgets what you picked and what you typed to find it."
 
 #: src/pages/Watchers/status.ts
 msgid "Delete the same files in {other}? This can't be undone."
@@ -2432,6 +2462,10 @@ msgstr "Deleted"
 #: src/pages/Watchers/index.tsx
 msgid "Deleted {name}"
 msgstr "Deleted {name}"
+
+#: src/pages/History/clear.ts
+msgid "Deleted #{seq} from History"
+msgstr "Deleted #{seq} from History"
 
 #: src/pages/Automounts/index.tsx
 msgid "Deleted the automount of {source}"
@@ -3796,6 +3830,14 @@ msgstr "History"
 msgid "History and retries"
 msgstr "History and retries"
 
+#: src/pages/History/clear.ts
+msgid "History had nothing to clear"
+msgstr "History had nothing to clear"
+
+#: src/pages/History/clear.ts
+msgid "History not cleared"
+msgstr "History not cleared"
+
 #: src/pages/Settings/LauncherGroup.tsx
 msgid "Hold Command, Control or Option with {shortcut}."
 msgstr "Hold Command, Control or Option with {shortcut}."
@@ -4114,6 +4156,7 @@ msgid "keep in sync"
 msgstr "keep in sync"
 
 #. Button: keeps the remote instead of deleting it.
+#: src/pages/History/clear.ts
 #: src/pages/Remotes/index.tsx
 #: src/pages/Schedules/index.tsx
 #: src/pages/Watchers/index.tsx
@@ -8455,8 +8498,8 @@ msgid "The launcher"
 msgstr "The launcher"
 
 #: src/pages/Settings/LauncherGroup.tsx
-msgid "The launcher history was deleted."
-msgstr "The launcher history was deleted."
+msgid "The launcher history was cleared."
+msgstr "The launcher history was cleared."
 
 #: src/pages/Guides/guides.ts
 msgid "The launcher is the fastest way around Rclone UI. It opens over whatever you are doing, and closes again when you pick something."
@@ -9011,6 +9054,10 @@ msgstr "Tools that use the S3 API can connect to it."
 #: src/pages/Guides/guides.ts
 msgid "transfer"
 msgstr "transfer"
+
+#: src/pages/History/clear.ts
+msgid "Transfer not deleted"
+msgstr "Transfer not deleted"
 
 #: src/pages/Commander/TransfersBar.tsx
 msgid "Transfer progress"

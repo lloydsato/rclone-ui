@@ -152,6 +152,20 @@ func (a *API) ListEnded(ctx context.Context, q EndedQuery) (EndedPage, error) {
 	})
 }
 
+// ClearEnded deletes the record of every transfer that has ended, with its files, and returns how
+// many it deleted. The queued and running transfers stay, and so do the interrupted ones that the
+// next start resumes. When it deleted any, transfers.changed reports StateCleared with no ID.
+func (a *API) ClearEnded(ctx context.Context) (int, error) {
+	return late.Call(ctx, a.s, func(s *Service) (int, error) { return s.ClearEnded(ctx) })
+}
+
+// DeleteEnded deletes the record of one transfer that has ended, with its files. A transfer that
+// is queued or running, or that the next start resumes, is refused with a precondition error.
+// transfers.changed then reports StateDeleted with the transfer's ID.
+func (a *API) DeleteEnded(ctx context.Context, id string) error {
+	return a.s.Do(ctx, func(s *Service) error { return s.DeleteEnded(ctx, id) })
+}
+
 // Get returns one transfer with its retries, its preset, and the errors that are not tied to a
 // file, in the app's language.
 func (a *API) Get(ctx context.Context, id string) (Detail, error) {
