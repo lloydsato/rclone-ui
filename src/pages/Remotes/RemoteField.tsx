@@ -19,6 +19,7 @@ import { Kind, type Option, Path } from '../../../lib/catalog'
 import { foldCase } from '../../../lib/format'
 import { OWN_OAUTH_TYPES } from '../../../lib/rclone/overrides'
 import { openUrl } from '../../../lib/shell'
+import { KEEP_PICKS_ON_ESCAPE } from '../../components/multiSelect'
 import FilenApiKeyField from './FilenApiKeyField'
 import PathPickerField from './PathPickerField'
 
@@ -143,6 +144,7 @@ export default function RemoteField({
                 isDisabled={isDisabled}
                 selectionMode="multiple"
                 popoverProps={STAY_OPEN}
+                listboxProps={KEEP_PICKS_ON_ESCAPE}
                 defaultSelectedKeys={selected}
                 onSelectionChange={(keys) => set(Array.from(keys).map(String).join(','))}
             >

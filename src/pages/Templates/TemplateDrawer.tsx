@@ -33,6 +33,7 @@ import { toneButton } from '../../components/look/buttons'
 import { IconTile } from '../../components/look/IconTile'
 import { Panel } from '../../components/look/Panel'
 import { SectionTitle } from '../../components/look/SectionTitle'
+import { KEEP_PICKS_ON_ESCAPE } from '../../components/multiSelect'
 import { OptionsSection } from '../../components/operation/OptionsAccordion'
 import { invalidJsonText } from '../../components/operation/optionGroups'
 import { useOptionGroups } from '../../components/operation/useOptionGroups'
@@ -508,6 +509,7 @@ export default function TemplateDrawer({
                                                 )}
                                                 selectedKeys={tags}
                                                 selectionMode="multiple"
+                                                listboxProps={KEEP_PICKS_ON_ESCAPE}
                                                 onSelectionChange={(value) => {
                                                     setTags(
                                                         Array.from(value).flatMap((item) =>
