@@ -1057,6 +1057,15 @@ func (s *Service) told(id string) {
 	s.mu.Unlock()
 }
 
+// Runs reports whether the transfer's job still runs. A stopped transfer runs until its job
+// returns, because the job may still be moving files.
+func (s *Service) Runs(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, ok := s.running[id]
+	return ok
+}
+
 func (s *Service) Stop(ctx context.Context, id string) error {
 	s.mu.Lock()
 	rn := s.running[id]

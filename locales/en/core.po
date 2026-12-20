@@ -2547,6 +2547,10 @@ msgstr ""
 msgid "Something already listens on %s."
 msgstr ""
 
+#: core/files/service.go
+msgid "Something is already being renamed to %q"
+msgstr ""
+
 #: core/mounts/mounts.go
 msgid "Something is already mounted at %s."
 msgstr ""

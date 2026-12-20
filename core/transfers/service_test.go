@@ -124,6 +124,9 @@ func TestStopLongCopy(t *testing.T) {
 	if got := f.get(started.ID); got.State != StateRunning {
 		t.Fatalf("state %s after the launch check, want running", got.State)
 	}
+	if !f.s.Runs(started.ID) {
+		t.Error("Runs: a running copy doesn't run")
+	}
 	active, err := f.s.Active(context.Background())
 	if err != nil || len(active) != 1 {
 		t.Fatalf("active %v %v", active, err)
@@ -147,6 +150,9 @@ func TestStopLongCopy(t *testing.T) {
 	f.settled()
 	if got := f.toasts(); len(got) != 0 {
 		t.Errorf("a stop showed %+v on the desktop", got)
+	}
+	if f.s.Runs(started.ID) {
+		t.Error("Runs: a stopped copy still runs after its end")
 	}
 }
 

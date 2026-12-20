@@ -2547,6 +2547,10 @@ msgstr "Omitir esta versión"
 msgid "Something already listens on %s."
 msgstr "Ya hay otro programa escuchando en %s."
 
+#: core/files/service.go
+msgid "Something is already being renamed to %q"
+msgstr "Ya se está renombrando algo a %q"
+
 #: core/mounts/mounts.go
 msgid "Something is already mounted at %s."
 msgstr "Ya hay algo montado en %s."

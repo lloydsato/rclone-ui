@@ -49,7 +49,10 @@ type started struct {
 	forms  []rcops.Form
 	done   []transfers.DoneRequest
 	answer func() (transfers.Started, error)
+	runs   map[string]bool // the transfers whose jobs still run
 }
+
+func (st *started) Runs(id string) bool { return st.runs[id] }
 
 func (st *started) Start(_ context.Context, r transfers.Spec) (transfers.Started, error) {
 	if st.answer != nil {
@@ -302,6 +305,80 @@ func names(t *testing.T, dir string) []string {
 		out = append(out, e.Name())
 	}
 	return out
+}
+
+// A folder rename's transfer makes the new name only when it moves the folder, so free can't
+// see it before then. Two renames of folders to one name would both pass free, and the second
+// would merge its folder into the first.
+func TestRenamesHoldTheirNames(t *testing.T) {
+	ctx := context.Background()
+	root, _ := filepath.EvalSymlinks(t.TempDir())
+	st := &started{runs: map[string]bool{}}
+	s := New(bus.New(), &recorder{}, st)
+	for _, p := range []string{"fA/a.txt", "fB/b.txt", "c.txt"} {
+		if err := s.write(ctx, filepath.Join(root, p), []byte(p)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fA, fB := filepath.Join(root, "fA"), filepath.Join(root, "fB")
+	r, err := s.Rename(ctx, fA, true, "T")
+	if err != nil || r.TransferID != "t1" {
+		t.Fatalf("the first rename: %+v %v", r, err)
+	}
+	st.runs["t1"] = true
+
+	refused := func(what, field string, err error) {
+		t.Helper()
+		var inv *errs.FieldError
+		if !errors.As(err, &inv) || inv.Field != field || !strings.Contains(err.Error(), "being renamed") {
+			t.Errorf("%s: %v, want a refusal of %s", what, err, field)
+		}
+	}
+	_, err = s.Rename(ctx, fB, true, "T")
+	refused("a second folder renamed to the name", "newName", err)
+	_, err = s.Rename(ctx, fB, true, "t")
+	refused("a second folder renamed to the name in another case", "newName", err)
+	_, err = s.Rename(ctx, filepath.Join(root, "c.txt"), false, "T")
+	refused("a file renamed to the name", "newName", err)
+	_, err = s.BatchRename(ctx, []Item{{Path: fB, IsDir: true, NewName: "T"}})
+	refused("a batch that renames to the name", "items", err)
+	refused("a folder made at the name", "path", s.Mkdir(ctx, filepath.Join(root, "T")))
+	if len(st.ops) != 1 || !exists(filepath.Join(root, "c.txt")) || exists(filepath.Join(root, "T")) {
+		t.Fatalf("a refused action ran: %v", st.ops)
+	}
+	if r, err := s.Rename(ctx, fB, true, "U"); err != nil || r.TransferID != "t2" {
+		t.Fatalf("a rename to another name: %+v %v", r, err)
+	}
+
+	st.runs["t1"] = false
+	if r, err := s.Rename(ctx, fB, true, "T"); err != nil || r.TransferID != "t3" {
+		t.Fatalf("a rename to the name once the first ended: %+v %v", r, err)
+	}
+
+	// A rename that never started, or renamed a file at once, lets go of its name.
+	if _, err := s.Rename(ctx, filepath.Join(root, "c.txt"), false, "d.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Rename(ctx, filepath.Join(root, "d.txt"), false, "c.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Mkdir(ctx, filepath.Join(root, "d.txt")); err != nil {
+		t.Errorf("a folder at a file's former new name: %v", err)
+	}
+	unrecorded := New(bus.New(), &recorder{}, &started{answer: func() (transfers.Started, error) {
+		return transfers.Started{}, errors.New("the app is shutting down")
+	}})
+	for range 2 {
+		if _, err := unrecorded.Rename(ctx, fA, true, "V"); err == nil || strings.Contains(err.Error(), "being renamed") {
+			t.Errorf("a rename that never started: %v", err)
+		}
+	}
+	if _, err := s.BatchRename(ctx, []Item{{Path: fA, IsDir: true, NewName: "c.txt"}}); err == nil {
+		t.Fatal("a batch onto a file started")
+	}
+	if _, err := s.BatchRename(ctx, []Item{{Path: fA, IsDir: true, NewName: "W"}}); err != nil {
+		t.Errorf("a batch to a name that a refused batch had asked for: %v", err)
+	}
 }
 
 func TestRenameCaseOnly(t *testing.T) {

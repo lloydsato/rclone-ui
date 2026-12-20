@@ -2511,6 +2511,10 @@ msgstr "跳过此版本"
 msgid "Something already listens on %s."
 msgstr "已有其他程序在 %s 上监听。"
 
+#: core/files/service.go
+msgid "Something is already being renamed to %q"
+msgstr "已有项目正在重命名为 %q"
+
 #: core/mounts/mounts.go
 msgid "Something is already mounted at %s."
 msgstr "%s 上已挂载了其他内容。"

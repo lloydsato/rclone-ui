@@ -33,16 +33,90 @@ type Transfers interface {
 	// Start starts a recorded transfer. A transfer that failed to launch is still returned.
 	Start(ctx context.Context, r transfers.Spec) (transfers.Started, error)
 	Done(ctx context.Context, r transfers.DoneRequest) (transfers.Started, error)
+	// Runs reports whether the transfer's job still runs.
+	Runs(id string) bool
 }
 
 type Service struct {
 	bus       *bus.Bus
 	inv       Invalidator
 	transfers Transfers
+
+	mu sync.Mutex
+	// held holds the new names of the renames that run, by nameKey.
+	held map[string]*hold
 }
 
 func New(b *bus.Bus, inv Invalidator, t Transfers) *Service {
-	return &Service{bus: b, inv: inv, transfers: t}
+	return &Service{bus: b, inv: inv, transfers: t, held: map[string]*hold{}}
+}
+
+// A hold keeps the new names of one rename until it ends, so that a second rename can't take one
+// of them meanwhile. free can't see a new name until the rename makes it, and a folder rename
+// makes it only when its transfer moves the folder. Two renames of folders to one name would
+// both pass free, and the second would merge its folder into the first.
+type hold struct {
+	id   string // the transfer that renames, once it started
+	keys []string
+}
+
+// nameKey says which names a hold compares as one: names in one folder that differ only in case,
+// because a store that ignores case treats them as one.
+func (p *place) nameKey(name string) string {
+	return p.at.Root() + p.dir + strings.ToLower(norm.NFC.String(name))
+}
+
+// refuseHeld refuses a name that a rename holds. It first lets go of the names of renames whose
+// transfers ended. s.mu must be held.
+func (s *Service) refuseHeld(field string, names map[string]string) error {
+	over := map[*hold]bool{}
+	for key, h := range s.held {
+		ended, seen := over[h]
+		if !seen {
+			ended = h.id != "" && !s.transfers.Runs(h.id)
+			over[h] = ended
+		}
+		if ended {
+			delete(s.held, key)
+		}
+	}
+	for key, name := range names {
+		if _, ok := s.held[key]; ok {
+			return errs.Field(field, "Something is already being renamed to %q", name)
+		}
+	}
+	return nil
+}
+
+// take holds names, by nameKey, for a rename, unless another rename holds one of them.
+func (s *Service) take(field string, names map[string]string) (*hold, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.refuseHeld(field, names); err != nil {
+		return nil, err
+	}
+	h := &hold{keys: make([]string, 0, len(names))}
+	for key := range names {
+		h.keys = append(h.keys, key)
+		s.held[key] = h
+	}
+	return h, nil
+}
+
+// settle ends what take began. A rename that started a transfer keeps its names until the
+// transfer ends. Any other lets go of them now.
+func (s *Service) settle(h *hold, transferID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if transferID != "" {
+		h.id = transferID
+		return
+	}
+	for _, key := range h.keys {
+		if s.held[key] == h {
+			delete(s.held, key)
+		}
+	}
 }
 
 func (s *Service) start(ctx context.Context, f rcops.Form) (transfers.Started, error) {
@@ -240,6 +314,12 @@ func (s *Service) IsFolder(ctx context.Context, path string) (bool, error) {
 // `.empty` file inside so the folder exists.
 func (s *Service) Mkdir(ctx context.Context, path string) error {
 	err := at(ctx, path, "path", func(p *place) error {
+		s.mu.Lock()
+		held := s.refuseHeld("path", map[string]string{p.nameKey(p.leaf): p.leaf})
+		s.mu.Unlock()
+		if held != nil {
+			return held
+		}
 		if err := p.free(p.leaf, "path"); err != nil {
 			return err
 		}
@@ -266,11 +346,21 @@ type Renamed struct {
 // A folder is renamed by a recorded transfer, because a backend without server-side moves has to
 // move each file.
 func (s *Service) Rename(ctx context.Context, path string, isDir bool, newName string) (Renamed, error) {
+	pl, err := entryOf(path, "newName")
+	if err != nil {
+		return Renamed{}, err
+	}
+	if err := nameRefusal("newName", newName); err != nil {
+		return Renamed{}, err
+	}
+	h, err := s.take("newName", map[string]string{pl.nameKey(newName): newName})
+	if err != nil {
+		return Renamed{}, err
+	}
+	var started transfers.Started
+	defer func() { s.settle(h, started.ID) }()
 	var moved string
-	err := at(ctx, path, "newName", func(p *place) error {
-		if err := nameRefusal("newName", newName); err != nil {
-			return err
-		}
+	err = at(ctx, path, "newName", func(p *place) error {
 		if err := p.free(newName, "newName"); err != nil {
 			return err
 		}
@@ -287,7 +377,7 @@ func (s *Service) Rename(ctx context.Context, path string, isDir bool, newName s
 		return Renamed{}, err
 	}
 	if isDir {
-		started, err := s.start(ctx, rcops.RenameArgs{
+		started, err = s.start(ctx, rcops.RenameArgs{
 			Items: []rcops.RenameItem{{Path: path, IsDir: true, NewName: newName}},
 		}.Form())
 		if started.ID != "" {
@@ -371,6 +461,19 @@ func (s *Service) BatchRename(ctx context.Context, items []Item) (transfers.Star
 			return transfers.Started{}, errs.Field("items", "%s: %s", it.Path, err)
 		}
 	}
+	names := make(map[string]string, len(items))
+	for _, it := range items {
+		// targetsFree refuses a path that entryOf refuses.
+		if p, err := entryOf(it.Path, "items"); err == nil {
+			names[p.nameKey(it.NewName)] = it.NewName
+		}
+	}
+	h, err := s.take("items", names)
+	if err != nil {
+		return transfers.Started{}, err
+	}
+	var started transfers.Started
+	defer func() { s.settle(h, started.ID) }()
 	if err := targetsFree(ctx, items); err != nil {
 		return transfers.Started{}, err
 	}
@@ -378,7 +481,7 @@ func (s *Service) BatchRename(ctx context.Context, items []Item) (transfers.Star
 	for i, it := range items {
 		renames[i] = rcops.RenameItem{Path: it.Path, IsDir: it.IsDir, NewName: it.NewName}
 	}
-	started, err := s.start(ctx, rcops.RenameArgs{Items: renames}.Form())
+	started, err = s.start(ctx, rcops.RenameArgs{Items: renames}.Form())
 	if started.ID != "" {
 		return started, nil
 	}
@@ -401,7 +504,7 @@ func targetsFree(ctx context.Context, items []Item) error {
 			sem <- struct{}{}
 			defer func() { <-sem }()
 			err := at(ctx, it.Path, "items", func(p *place) error {
-				key := p.at.Root() + p.dir + strings.ToLower(norm.NFC.String(it.NewName))
+				key := p.nameKey(it.NewName)
 				mu.Lock()
 				this := renaming{p.leaf, it.NewName}
 				other, seen := named[key]
