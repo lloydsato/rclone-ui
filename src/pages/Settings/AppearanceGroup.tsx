@@ -5,9 +5,9 @@ import { useId } from 'react'
 import { onErrorDialog } from '../../../lib/errors'
 import { LANGUAGES, PSEUDO } from '../../../lib/i18n'
 import { usePref } from '../../../lib/prefs'
-import { DockIcon, saveSettings, TrayIcon, useSettings } from '../../../lib/settings'
+import { saveSettings, TrayIcon, useSettings } from '../../../lib/settings'
 import { isProduction, platform, systemLanguage } from '../../../lib/shell'
-import { SEGMENTED, SettingRow, SettingsGroup } from './SettingsGroup'
+import { SEGMENTED, SettingRow, SettingsGroup, SwitchRow } from './SettingsGroup'
 import { SECTIONS } from './sections'
 
 type Theme = 'light' | 'dark' | 'system'
@@ -23,12 +23,6 @@ const TRAY_ICONS: [TrayIcon, string][] = [
     [TrayIcon.TrayIconLight, t`Light`],
     [TrayIcon.TrayIconDark, t`Dark`],
     [TrayIcon.TrayIconColor, t`Color`],
-]
-
-const DOCK_ICONS: [DockIcon, string][] = [
-    [DockIcon.DockIconNever, t`Never`],
-    [DockIcon.DockIconWindows, t`With open windows`],
-    [DockIcon.DockIconAlways, t`Always`],
 ]
 
 const SYSTEM_LANGUAGE = 'system'
@@ -47,7 +41,6 @@ export default function AppearanceGroup() {
     const [theme, setTheme] = usePref('theme')
     const themeId = useId()
     const languageId = useId()
-    const dockId = useId()
     const trayId = useId()
 
     const trayIcon =
@@ -56,8 +49,6 @@ export default function AppearanceGroup() {
             : platform() === 'linux'
               ? TrayIcon.TrayIconColor
               : TrayIcon.TrayIconSystem
-
-    const dockIcon = settings?.general.dockIcon ?? DockIcon.DockIconWindows
 
     return (
         <SettingsGroup id="appearance" {...SECTIONS.appearance}>
@@ -120,27 +111,12 @@ export default function AppearanceGroup() {
             </SettingRow>
 
             {platform() === 'macos' && (
-                <SettingRow
-                    title={t`Show in Dock`}
-                    titleId={dockId}
-                    description={t`Show the app's icon in the Dock and the app switcher. Its menu bar icon always stays.`}
-                >
-                    <Tabs
-                        aria-labelledby={dockId}
-                        size="sm"
-                        radius="md"
-                        selectedKey={dockIcon}
-                        onSelectionChange={(key) => {
-                            const value = String(key ?? '') as DockIcon
-                            if (value && value !== dockIcon) saveSettings({ dockIcon: value })
-                        }}
-                        classNames={SEGMENTED}
-                    >
-                        {DOCK_ICONS.map(([icon, label]) => (
-                            <Tab key={icon} title={label} />
-                        ))}
-                    </Tabs>
-                </SettingRow>
+                <SwitchRow
+                    title={t`Hide from Dock`}
+                    description={t`Keep Rclone UI in the menu bar only. Turn this off to show its icon in the Dock and the app switcher.`}
+                    isSelected={!settings?.general?.showInDock}
+                    onValueChange={(value) => saveSettings({ showInDock: !value })}
+                />
             )}
 
             {platform() !== 'macos' && (

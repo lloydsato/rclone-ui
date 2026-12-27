@@ -31,17 +31,6 @@ func (u *ui) settings() settings.Settings {
 	return u.applied.cur
 }
 
-// dockSetting is DockIconNever until the settings are read, not the default, so that the icon
-// doesn't flash for a user who hides it.
-func (u *ui) dockSetting() settings.DockIcon {
-	u.applied.mu.Lock()
-	defer u.applied.mu.Unlock()
-	if !u.applied.loaded {
-		return settings.DockIconNever
-	}
-	return u.applied.cur.General.DockIcon
-}
-
 func (u *ui) loadSettings(ctx context.Context) {
 	u.applied.load.Lock()
 	defer u.applied.load.Unlock()
@@ -80,7 +69,9 @@ func (u *ui) loadSettings(ctx context.Context) {
 		u.noStartup.Store(true)
 	}
 	u.agents.Apply(next.Agents)
-	u.dock.apply()
+	if first && next.General.ShowInDock || !first && prev.General.ShowInDock != next.General.ShowInDock {
+		showInDock(next.General.ShowInDock)
+	}
 }
 
 func trayAppearance(icon settings.TrayIcon) string {
