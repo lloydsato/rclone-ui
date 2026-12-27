@@ -9,7 +9,6 @@ export {
 export {
     Agents,
     Appearance,
-    DockIcon,
     General,
     Patch,
     Proxy,
